@@ -47,4 +47,195 @@
                 
                 <div id="tree-box" class="relative w-full h-full flex items-end justify-center py-10 bg-gradient-to-t from-blue-50 to-transparent rounded-3xl">
                     <div id="tree-stage" class="tree-grow">
-                        <i id="tree-icon" class="fas fa-seed
+                        <i id="tree-icon" class="fas fa-seedling text-7xl text-green-500"></i>
+                    </div>
+                </div>
+
+                <div class="w-full space-y-3">
+                    <div class="flex justify-between text-xs font-bold px-1">
+                        <span class="text-slate-500">完成進度</span>
+                        <span id="progress-percent" class="text-blue-600">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden border shadow-inner">
+                        <div id="progress-bar" class="bg-green-500 h-full transition-all duration-1000 w-0"></div>
+                    </div>
+                    <p id="growth-msg" class="text-xs text-slate-400 italic text-center pt-2">"種子已經埋下，期待你的成長。"</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="w-3/4 space-y-8" id="course-list">
+            </main>
+    </div>
+
+    <script>
+        let currentRole = 'staff';
+        
+        // 劉思含的完整課程資料
+        let courseData = [
+            { level: 'Lv.0 初始篇', color: 'blue', items: [
+                { id: 1, name: '繳交個人資料', desc: '身分證影本、學歷證明、銀行帳本', speaker: '王淑英', date: '2026-03-16', checked: true, score: 0 },
+                { id: 2, name: '辦公室環境介紹', desc: '茶水間、話機操作、WIFI密碼', speaker: '王淑英', date: '2026-03-16', checked: true, score: 0 }
+            ]},
+            { level: 'Lv.1 基礎工具篇', color: 'indigo', items: [
+                { id: 3, name: '信箱使用規範', desc: 'RT/Service 標題格式與敘述技巧', speaker: '主管', date: '', checked: false, score: 0 },
+                { id: 4, name: '文件命名規則', desc: '日期-文件名稱-單位-客戶-廠牌-儀器', speaker: '主管', date: '', checked: false, score: 0 }
+            ]},
+            { level: 'Lv.3 專業進階篇 (技術支援)', color: 'emerald', items: [
+                { id: 5, name: 'Thermo (IR/Raman/NIR)', desc: '儀器基礎原理與資料庫建立', speaker: '資深AE', date: '', checked: false, score: 0 },
+                { id: 6, name: 'Milestone', desc: '微波輔助萃取/消解原理', speaker: '資深AE', date: '', checked: false, score: 0 },
+                { id: 7, name: 'AJ / Edinburgh', desc: '相關產品線原理學習', speaker: '資深AE', date: '', checked: false, score: 0 }
+            ]},
+            { level: 'Lv.4 團隊合作篇', color: 'purple', items: [
+                { id: 8, name: '觀摩業務拜訪 (Sales 1)', desc: '描述銷售方式與如何贏得此案', speaker: '業務部', date: '', checked: false, score: 0 },
+                { id: 9, name: '觀摩業務拜訪 (Sales 2)', desc: '描述銷售方式與如何贏得此案', speaker: '業務部', date: '', checked: false, score: 0 },
+                { id: 10, name: '觀摩資深AE', desc: '學習如何與客戶溝通技術細節', speaker: '技術部', date: '', checked: false, score: 0 }
+            ]}
+        ];
+
+        function render() {
+            const container = document.getElementById('course-list');
+            container.innerHTML = '';
+            document.body.className = currentRole === 'manager' ? 'is-manager bg-slate-50' : 'bg-slate-50';
+
+            courseData.forEach((lv, lvIdx) => {
+                const section = document.createElement('section');
+                section.className = "bg-white rounded-2xl shadow-sm border overflow-hidden";
+                section.innerHTML = `
+                    <div class="bg-${lv.color}-600 px-6 py-4 text-white flex justify-between items-center">
+                        <h3 class="font-bold">${lv.level}</h3>
+                    </div>
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 text-[10px] uppercase text-slate-400 border-b">
+                            <tr>
+                                <th class="p-4 w-8"></th>
+                                <th class="p-4 w-1/4">課程項目</th>
+                                <th class="p-4">說明</th>
+                                <th class="p-4 w-32 text-center">日期</th>
+                                <th class="p-4 w-16 text-center">確認</th>
+                                <th class="p-4 w-20 text-center manager-only">得分</th>
+                                <th class="p-4 w-24">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lv-body-${lvIdx}" ondrop="drop(event, ${lvIdx})" ondragover="allow(event)">
+                            ${lv.items.map((item, idx) => `
+                                <tr draggable="true" ondragstart="drag(event, ${lvIdx}, ${idx})" class="border-b hover:bg-slate-50 transition-colors">
+                                    <td class="p-4 drag-handle text-slate-300"><i class="fas fa-grip-vertical"></i></td>
+                                    <td class="p-4 font-bold text-slate-700">${item.name}</td>
+                                    <td class="p-4 text-xs text-slate-500">${item.desc}</td>
+                                    <td class="p-4">
+                                        <input type="date" value="${item.date}" 
+                                        onchange="updateData(${lvIdx}, ${idx}, 'date', this.value)"
+                                        class="staff-only w-full text-xs bg-transparent border-b border-transparent focus:border-blue-500 outline-none cursor-pointer">
+                                    </td>
+                                    <td class="p-4 text-center">
+                                        <input type="checkbox" ${item.checked ? 'checked' : ''} 
+                                        onchange="updateData(${lvIdx}, ${idx}, 'checked', this.checked)"
+                                        class="staff-only w-5 h-5 accent-green-500 cursor-pointer">
+                                    </td>
+                                    <td class="p-4 manager-only">
+                                        <input type="number" value="${item.score}" max="5" min="0"
+                                        onchange="updateData(${lvIdx}, ${idx}, 'score', this.value)"
+                                        class="w-full text-center font-bold bg-yellow-50 border-b border-yellow-400 outline-none">
+                                    </td>
+                                    <td class="p-4 flex gap-2">
+                                        <button onclick="copyItem(${lvIdx}, ${idx})" class="text-blue-400 hover:text-blue-600"><i class="fas fa-copy"></i></button>
+                                        <button onclick="deleteItem(${lvIdx}, ${idx})" class="text-slate-300 hover:text-red-500"><i class="fas fa-trash-alt"></i></button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+                container.appendChild(section);
+            });
+            updateVisuals();
+        }
+
+        // 核心邏輯
+        function switchRole(role) {
+            currentRole = role;
+            document.getElementById('role-staff').className = role === 'staff' ? 'px-5 py-2 rounded-lg text-sm font-bold bg-white shadow text-blue-600' : 'px-5 py-2 rounded-lg text-sm font-bold text-slate-500';
+            document.getElementById('role-manager').className = role === 'manager' ? 'px-5 py-2 rounded-lg text-sm font-bold bg-white shadow text-blue-600' : 'px-5 py-2 rounded-lg text-sm font-bold text-slate-500';
+            render();
+        }
+
+        function updateData(lv, idx, field, val) {
+            courseData[lv].items[idx][field] = val;
+            save();
+            updateVisuals();
+        }
+
+        function copyItem(lv, idx) {
+            const copy = JSON.parse(JSON.stringify(courseData[lv].items[idx]));
+            copy.date = ''; copy.checked = false; copy.score = 0;
+            courseData[lv].items.splice(idx + 1, 0, copy);
+            render(); save();
+        }
+
+        function deleteItem(lv, idx) {
+            if(confirm('確定刪除？')) {
+                courseData[lv].items.splice(idx, 1);
+                render(); save();
+            }
+        }
+
+        function updateVisuals() {
+            let totalItems = 0, checkedCount = 0, totalScore = 0;
+            courseData.forEach(lv => lv.items.forEach(it => {
+                totalItems++;
+                if(it.checked) checkedCount++;
+                totalScore += parseInt(it.score || 0);
+            }));
+
+            const pct = totalItems > 0 ? Math.round((checkedCount / totalItems) * 100) : 0;
+            document.getElementById('progress-bar').style.width = pct + '%';
+            document.getElementById('progress-percent').innerText = pct + '%';
+            document.getElementById('total-score').innerText = totalScore;
+
+            // 成長之樹變化
+            const icon = document.getElementById('tree-icon');
+            const msg = document.getElementById('growth-msg');
+            const stage = document.getElementById('tree-stage');
+
+            if(pct < 20) {
+                icon.className = "fas fa-seedling text-5xl text-stone-300";
+                msg.innerText = "種子階段：吸收基礎養分中。";
+                stage.style.transform = "scale(1)";
+            } else if(pct < 50) {
+                icon.className = "fas fa-leaf text-7xl text-green-400";
+                msg.innerText = "發芽階段：你正在快速成長！";
+                stage.style.transform = "scale(1.2)";
+            } else if(pct < 80) {
+                icon.className = "fas fa-tree text-8xl text-green-600";
+                msg.innerText = "茁壯階段：具備專業技能了。";
+                stage.style.transform = "scale(1.5)";
+            } else {
+                icon.className = "fas fa-certificate text-9xl text-yellow-500";
+                msg.innerText = "開花結果：恭喜成為核心戰力！";
+                stage.style.transform = "scale(1.8)";
+            }
+        }
+
+        // 拖拽邏輯
+        let dragSource = null;
+        function drag(e, lv, idx) { dragSource = {lv, idx}; }
+        function allow(e) { e.preventDefault(); }
+        function drop(e, dLv) {
+            const item = courseData[dragSource.lv].items.splice(dragSource.idx, 1)[0];
+            courseData[dLv].items.push(item);
+            render(); save();
+        }
+
+        // 儲存與讀取 (Local Storage)
+        function save() { localStorage.setItem('rt_training_v1', JSON.stringify(courseData)); }
+        function load() {
+            const saved = localStorage.getItem('rt_training_v1');
+            if(saved) courseData = JSON.parse(saved);
+            render();
+        }
+
+        load();
+    </script>
+</body>
+</html>
